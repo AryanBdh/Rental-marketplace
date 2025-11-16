@@ -46,7 +46,7 @@ const UserProfile = () => {
           return
         }
 
-        const res = await fetch("http://localhost:5000/api/user/profile", {
+        const res = await fetch("/api/user/profile", {
           headers: { Authorization: `Bearer ${token}` },
         })
 
@@ -88,12 +88,12 @@ const UserProfile = () => {
         setItemsLoading(true)
 
         // try a few common endpoints
-        let res = await fetch(`http://localhost:5000/api/items/user/${uid}`, {
+        let res = await fetch(`/api/items/user/${uid}`, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         })
 
         if (!res.ok) {
-          res = await fetch(`http://localhost:5000/api/items?owner=${uid}`, {
+          res = await fetch(`/api/items?owner=${uid}`, {
             headers: token ? { Authorization: `Bearer ${token}` } : {},
           })
         }
@@ -138,12 +138,12 @@ const UserProfile = () => {
         setItemsLoading(true)
 
         // try a few common endpoints
-        let res = await fetch(`http://localhost:5000/api/items/user/${uid}`, {
+        let res = await fetch(`/api/items/user/${uid}`, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         })
 
         if (!res.ok) {
-          res = await fetch(`http://localhost:5000/api/items?owner=${uid}`, {
+          res = await fetch(`/api/items?owner=${uid}`, {
             headers: token ? { Authorization: `Bearer ${token}` } : {},
           })
         }
@@ -184,7 +184,7 @@ const UserProfile = () => {
         addresses: profileData.address,
       }
 
-      const res = await fetch(`http://localhost:5000/api/user/update/${user._id}`, {
+      const res = await fetch(`/api/user/update/${user._id}`, {
         method: "PUT",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -284,7 +284,7 @@ const UserProfile = () => {
 
   if (loading) {
     return (
-      <div className="bg-[#162337] text-white min-h-screen flex items-center justify-center">
+      <div className="bg-primary text-white min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent-30 mx-auto mb-4"></div>
           <p>Loading profile...</p>
@@ -294,9 +294,9 @@ const UserProfile = () => {
   }
 
   return (
-    <div className="bg-[#162337] text-white min-h-screen">
+    <div className="bg-[#FFF8DE] text-white min-h-screen">
       {/* Header */}
-      <div className="bg-[#0f1420] border-b border-gray-800">
+      <div className="bg-[#FFF2C6] border-b border-border shadow-sm">
         <div className="max-w-7xl mx-auto px-4 py-8">
           <div className="flex items-center justify-between">
             <div>
@@ -304,7 +304,7 @@ const UserProfile = () => {
             </div>
             <div className="flex items-center gap-4">
               <Link to="/">
-                <Button variant="outline" className="border-gray-600 hover:bg-gray-800 bg-transparent">
+                <Button className="text-white border-border shadow-sm  ">
                   <Home className="h-4 w-4 mr-2" />
                   Home
                 </Button>
@@ -318,7 +318,7 @@ const UserProfile = () => {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* Sidebar Navigation */}
           <div className="lg:col-span-1">
-            <div className="bg-[#0f1420] rounded-lg p-6">
+            <div className="bg-[#FFF2C6] shadow-sm rounded-lg p-6">
               <div className="flex items-center gap-4 mb-6 pb-6 border-b border-gray-800">
                 <div className="w-16 h-16 bg-[#1a1f2c] rounded-full flex items-center justify-center">
                     <User className="h-8 w-8 text-accent" />
@@ -336,7 +336,7 @@ const UserProfile = () => {
                       key={tab.id}
                       onClick={() => setActiveTab(tab.id)}
                       className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-colors ${
-                          activeTab === tab.id ? "bg-accent text-black" : "hover:bg-[#1a1f2c] text-gray-300"
+                          activeTab === tab.id ? "bg-[#d4af37] text-white" : "hover:bg-[#d4af37] text-black"
                         }`}
                     >
                       <Icon className="h-5 w-5" />
@@ -358,14 +358,13 @@ const UserProfile = () => {
             {activeTab === "overview" && (
               <div className="space-y-6">
                 {/* Profile Information */}
-                <div className="bg-[#0f1420] rounded-lg p-6">
+                <div className="bg-[#FFF2C6] shadow-sm rounded-lg p-6">
                   <div className="flex items-center justify-between mb-6">
                     <h2 className="text-xl font-semibold">Profile Information</h2>
                     {!isEditing ? (
                       <Button
                         onClick={() => setIsEditing(true)}
-                        variant="outline"
-                        className="border-gray-600 hover:bg-gray-800"
+                        className="border-gray-600 bg-[#d4af37] text-white shadow-sm "
                       >
                         <Edit className="h-4 w-4 mr-2" />
                         Edit
@@ -499,11 +498,11 @@ const UserProfile = () => {
                 </div>
 
                 {/* Role-specific Tools */}
-                <div className="bg-[#0f1420] rounded-lg p-6">
+                <div className="bg-[#FFF2C6] shadow-sm rounded-lg p-6">
                   <h2 className="text-xl font-semibold mb-4">Your Tools</h2>
                   <div className="flex flex-col md:flex-row gap-4">
                     {isOwner && (
-                      <div className="flex-1 bg-[#1a1f2c] rounded-lg p-4">
+                      <div className="flex-1 bg-[#fff8de] shadow-sm rounded-lg p-4">
                         <h3 className="font-semibold mb-2">Owner Tools</h3>
                         <p className="text-sm text-gray-400 mb-4">Manage your listings and bookings received.</p>
                         <div className="flex flex-wrap gap-2">
@@ -562,7 +561,7 @@ const UserProfile = () => {
                 }}
               >
                 <div
-                  className="bg-[#0f1420] rounded-lg p-6 w-96 max-h-[90vh] overflow-y-auto border border-gray-700"
+                  className="bg-[#FFF2C6] rounded-lg p-6 w-96 max-h-[90vh] overflow-y-auto border border-gray-700"
                   onClick={(e) => e.stopPropagation()} // Prevent modal from closing when clicking inside
                 >
                   <h3 className="text-lg font-semibold mb-4">
@@ -729,7 +728,7 @@ const UserProfile = () => {
 
             {activeTab === "listing" && (
               <div className="space-y-6">
-                <div className="bg-[#0f1420] rounded-lg p-6">
+                <div className="bg-[#FFF2C6] rounded-lg p-6">
                   <div className="flex items-center justify-between mb-4">
                     <h2 className="text-xl font-semibold">My Listings</h2>
                     <Link to="/add-item">

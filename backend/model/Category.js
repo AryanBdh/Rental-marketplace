@@ -1,7 +1,8 @@
 import mongoose from 'mongoose'
 
 const categorySchema = new mongoose.Schema({
-  categoryId: { type: String, unique: true, index: true },
+  // auto-generate a unique categoryId to avoid duplicate-null index errors
+  categoryId: { type: String, unique: true, index: true, default: () => new mongoose.Types.ObjectId().toString() },
   name: { type: String, required: true, unique: true },
   description: { type: String },
 }, {

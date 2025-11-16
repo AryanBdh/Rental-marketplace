@@ -7,14 +7,24 @@ class UserController {
   async index(req, res) {
     const token = req.headers.authorization?.split(" ")[1];
     const response = TokenVerify.verifyToken(token);
+
+    // If token is missing/invalid, return an empty array (frontend expects JSON array)
+    if (!response) {
+      return res.status(200).json([]);
+    }
+
     const { id, role } = response;
 
+    // role may be an array (schema uses [String]) or a single string
+    const isAdmin = Array.isArray(role) ? role.includes("admin") : role === "admin";
+
     try {
-      if (role !== "admin") {
+      if (!isAdmin) {
         const user = await User.findById(id);
         return res.status(200).json([user]);
       } else {
-        const users = await User.find({ _id: { $ne: id } });
+        // admin: return all registered users
+        const users = await User.find({});
         return res.status(200).json(users);
       }
     } catch (error) {
@@ -105,7 +115,11 @@ class UserController {
   async getProfile(req, res) {
     try {
       const token = req.headers.authorization?.split(" ")[1];
-      const { id } = TokenVerify.verifyToken(token);
+      const response = TokenVerify.verifyToken(token);
+      if (!response) {
+        return res.status(401).json({ status: false, message: "Unauthorized" });
+      }
+      const { id } = response;
       const user = await User.findById(id);
       return res.status(200).json(user);
     } catch (error) {
@@ -117,16 +131,21 @@ class UserController {
   async verifyAdmin(req, res) {
     try {
       const token = req.headers.authorization?.split(" ")[1];
-      const { id } = TokenVerify.verifyToken(token);
+      const response = TokenVerify.verifyToken(token);
+      if (!response) {
+        return res.status(401).json({ isAdmin: false, message: "Unauthorized" });
+      }
+      const { id } = response;
       const user = await User.findById(id);
 
       if (!user) {
         return res.status(404).json({ isAdmin: false, message: "User not found" });
       }
 
+      const isAdmin = Array.isArray(user.role) ? user.role.includes("admin") : user.role === "admin";
       return res.status(200).json({
-        isAdmin: user.role === "admin",
-        message: user.role === "admin" ? "User has admin privileges" : "User does not have admin privileges",
+        isAdmin,
+        message: isAdmin ? "User has admin privileges" : "User does not have admin privileges",
       });
     } catch (error) {
       return res.status(500).json({ isAdmin: false, message: "Server error", error });

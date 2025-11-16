@@ -111,7 +111,6 @@ const Login = () => {
         throw new Error(`Unexpected response from server: ${res.status} ${res.statusText}`);
       }
 
-      // If status is not OK, prefer backend message or generic
       if (!res.ok) {
         const message = data?.message || data?.error || `Login failed (${res.status})`;
         // Map field errors if provided
@@ -158,17 +157,17 @@ const Login = () => {
 
   return (
     <>
-      <div className="bg-[#0a0e17] text-white min-h-screen flex flex-col">
+      <div className="bg-[#fff2c6] text-white min-h-screen flex flex-col">
         <div className="container mx-auto px-4 py-16 flex-1 flex items-center justify-center">
           <div className="w-full max-w-md">
             <div className="text-center mb-8">
               <h1 className="text-3xl font-bold mt-6 mb-2">Welcome Back</h1>
-              <p className="text-gray-400">
+              <p>
                 Sign in to your account to continue
               </p>
             </div>
 
-            <div className="bg-[#0f1420] rounded-lg p-8 shadow-lg border border-gray-800">
+            <div className="bg-white box-shadow rounded-lg p-8 shadow-lg border">
               {errors.submit && (
                 <div className="mb-6 p-4 bg-red-900/20 border border-red-700 rounded-lg flex items-center gap-3">
                   <AlertCircle className="h-5 w-5 text-red-400 flex-shrink-0" />
@@ -178,7 +177,7 @@ const Login = () => {
 
               <form onSubmit={handleSubmit} className="space-y-6" noValidate>
                 <div className="space-y-2">
-                  <label htmlFor="email" className="block text-sm font-medium">
+                  <label htmlFor="email" className="text-black block text-sm font-medium">
                     Email Address <span className="text-red-400">*</span>
                   </label>
                   <div className="relative">
@@ -191,7 +190,7 @@ const Login = () => {
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="your.email@example.com"
-                        className="pl-10 w-full bg-[#1a1f2c] border-accent rounded px-3 py-2 focus:outline-none focus:ring-1 border-accent focus:border-accent"
+                        className="pl-10 w-full bg-secondary-foreground rounded px-3 py-2 focus:outline-none focus:ring-1 text-black focus:ring-primary-500"
                       aria-invalid={
                         errors.email && touched.email ? "true" : "false"
                       }
@@ -223,13 +222,13 @@ const Login = () => {
                   <div className="flex items-center justify-between">
                     <label
                       htmlFor="password"
-                      className="block text-sm font-medium"
+                      className="text-black block text-sm font-medium"
                     >
                       Password <span className="text-red-400">*</span>
                     </label>
                     <Link
                       to="/forgot-password"
-                        className="text-accent hover:underline"
+                        className="text-[#d4af37] hover:underline"
                     >
                       Forgot password?
                     </Link>
@@ -244,7 +243,7 @@ const Login = () => {
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="••••••••"
-                        className="pl-10 pr-10 w-full bg-[#1a1f2c] rounded px-3 py-2 focus:outline-none focus:ring-1 border-accent focus:border-accent"
+                        className="pl-10 pr-10 w-full bg-secondary-foreground rounded px-3 py-2 focus:outline-none focus:ring-1 text-black focus:ring-primary-500"
                       aria-invalid={
                         errors.password && touched.password ? "true" : "false"
                       }
@@ -282,7 +281,7 @@ const Login = () => {
 
                 <Button
                   type="submit"
-                    className="w-full bg-accent hover-bg-accent-dark text-black rounded-none py-6 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full bg-[#d4af37]  text-white rounded-none py-6 disabled:opacity-50 disabled:cursor-not-allowed"
                   disabled={isLoading}
                 >
                   {isLoading ? "Signing in..." : "Sign In"}
@@ -294,7 +293,7 @@ const Login = () => {
                   Don't have an account?{" "}
                   <Link
                     to="/register"
-                    className="text-accent hover:underline"
+                    className="text-[#d4af37] hover:underline"
                   >
                     Create an account
                   </Link>
@@ -302,7 +301,7 @@ const Login = () => {
               </div>
             </div>
 
-            <div className="mt-8 text-center text-xs text-gray-500">
+            <div className="mt-8 text-center text-xs text-white">
               <p>
                 By signing in, you agree to our{" "}
                 <Link to="/terms" className="text-gray-400 hover:underline">

@@ -9,6 +9,7 @@ export default function AddItem() {
     name: '',
     description: '',
     price: '',
+    priceUnit: 'day',
     category: '',
     condition: 'good',
     images: [], // File objects
@@ -43,7 +44,7 @@ export default function AddItem() {
     let mounted = true
     async function loadCategories() {
       try {
-        const res = await fetch('http://localhost:5000/api/categories')
+        const res = await fetch('/api/categories')
         if (!res.ok) return
         const data = await res.json()
         if (mounted && Array.isArray(data)) setCategories(data)
@@ -87,11 +88,12 @@ export default function AddItem() {
         fd.append('name', form.name)
         fd.append('description', form.description)
         fd.append('price', String(Number(form.price)))
+        fd.append('priceUnit', form.priceUnit || 'day')
         if (form.category) fd.append('category', form.category)
         if (form.condition) fd.append('condition', form.condition)
         form.images.forEach((f) => fd.append('images', f))
 
-        res = await fetch('http://localhost:5000/api/items', {
+        res = await fetch('/api/items', {
           method: 'POST',
           headers: {
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -103,12 +105,13 @@ export default function AddItem() {
           name: form.name,
           description: form.description,
           price: Number(form.price),
+          priceUnit: form.priceUnit || 'day',
           category: form.category,
           condition: form.condition,
           images: form.images && form.images.length ? form.images : [],
         }
 
-        res = await fetch('http://localhost:5000/api/items', {
+        res = await fetch('/api/items', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -118,18 +121,15 @@ export default function AddItem() {
         })
       }
 
-      // Read response as text first (some servers may return HTML error pages)
       const respText = await res.text()
       let data
       try {
         data = respText ? JSON.parse(respText) : {}
       } catch (err) {
-        // Not JSON (likely an HTML error page). Wrap into an object for consistent handling
         data = { message: respText }
       }
 
       if (!res.ok) {
-        // Provide a helpful error message including status and any body text
         const msg = data?.message || `Failed to add item (${res.status})`
         throw new Error(msg)
       }
@@ -158,8 +158,14 @@ export default function AddItem() {
             <textarea name="description" value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} className="w-full p-2 bg-[#0f1420] rounded" rows={4} />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Price (per day)</label>
-            <Input name="price" type="number" value={form.price} onChange={handleChange} required />
+            <label className="block text-sm font-medium mb-1">Price</label>
+            <div className="flex items-center gap-2">
+              <Input name="price" type="number" value={form.price} onChange={handleChange} required />
+              <select name="priceUnit" value={form.priceUnit} onChange={(e) => setForm((p) => ({ ...p, priceUnit: e.target.value }))} className="bg-[#0f1420] rounded px-3 py-2">
+                <option value="day">/day</option>
+                <option value="month">/month</option>
+              </select>
+            </div>
           </div>
           <div>
             <label className="block text-sm font-medium mb-1">Category</label>
