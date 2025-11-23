@@ -223,14 +223,14 @@ const Register = () => {
 
   return (
     <>
-      <div className=" bg-[#0a0e17] text-white min-h-screen flex flex-col">
+      <div className=" bg-[#fff2c6] text-white min-h-screen flex flex-col">
         <div className="container mx-auto px-4 py-16 flex-1 flex items-center justify-center">
           <div className="w-full max-w-md">
             <div className="text-center mb-8">
-              <h1 className="text-3xl font-bold mt-6 mb-2">Create an Account</h1>
+              <h1 className="text-3xl font-bold mt-6 mb-2 text-[#d4af37]">Create an Account</h1>
             </div>
 
-            <div className="bg-[#0f1420] rounded-lg p-8 shadow-lg border border-gray-800">
+            <div className="bg-white rounded-lg p-8 shadow-lg border border-gray-800">
               {errors.submit && (
                 <div className="mb-6 p-4 bg-red-900/20 border border-red-700 rounded-lg flex items-center gap-3">
                     <AlertCircle className="h-5 w-5 text-red-400 shrink-0" />
@@ -241,7 +241,7 @@ const Register = () => {
               <form onSubmit={handleSubmit} className="space-y-6" noValidate>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label htmlFor="firstName" className="block text-sm font-medium">
+                    <label htmlFor="firstName" className="block text-black text-sm font-medium">
                       First Name <span className="text-red-400">*</span>
                     </label>
                     <div className="relative">
@@ -254,7 +254,8 @@ const Register = () => {
                         onChange={handleChange}
                         onBlur={handleBlur}
                         placeholder="Ram"
-                        className="pl-10 pr-10 w-full bg-[#1a1f2c] rounded px-3 py-2 focus:outline-none focus:ring-1 border-accent focus:border-accent"
+                        className="pl-10 pr-10 w-full bg-secondary-foreground rounded px-3 py-2 focus:outline-none focus:ring-1 
+                        text-black focus:ring-primary-500"
                         aria-invalid={errors.firstName && touched.firstName ? "true" : "false"}
                         aria-describedby={errors.firstName && touched.firstName ? "firstName-error" : undefined}
                       />
@@ -274,7 +275,7 @@ const Register = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <label htmlFor="lastName" className="block text-sm font-medium">
+                    <label htmlFor="lastName" className="block text-black text-sm font-medium">
                       Last Name <span className="text-red-400">*</span>
                     </label>
                     <div className="relative">
@@ -286,7 +287,8 @@ const Register = () => {
                         onChange={handleChange}
                         onBlur={handleBlur}
                         placeholder="Shah"
-                        className="pl-10 pr-10 w-full bg-[#1a1f2c] rounded px-3 py-2 focus:outline-none focus:ring-1 border-accent focus:border-accent"
+                        className="pl-10 pr-10 w-full bg-secondary-foreground rounded px-3 py-2 focus:outline-none focus:ring-1 
+                        text-black focus:ring-primary-500"
                         aria-invalid={errors.lastName && touched.lastName ? "true" : "false"}
                         aria-describedby={errors.lastName && touched.lastName ? "lastName-error" : undefined}
                       />
@@ -307,7 +309,7 @@ const Register = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <label htmlFor="email" className="block text-sm font-medium">
+                  <label htmlFor="email" className="block text-sm text-black font-medium">
                     Email Address <span className="text-red-400">*</span>
                   </label>
                   <div className="relative">
@@ -320,7 +322,8 @@ const Register = () => {
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="your.email@example.com"
-                      className="pl-10 pr-10 w-full bg-[#1a1f2c] rounded px-3 py-2 focus:outline-none focus:ring-1 border-accent focus:border-accent"
+                      className="pl-10 pr-10 w-full bg-secondary-foreground rounded px-3 py-2 focus:outline-none focus:ring-1 
+                        text-black focus:ring-primary-500"
                       aria-invalid={errors.email && touched.email ? "true" : "false"}
                       aria-describedby={errors.email && touched.email ? "email-error" : undefined}
                     />
@@ -340,7 +343,7 @@ const Register = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <label htmlFor="password" className="block text-sm font-medium">
+                  <label htmlFor="password" className="block text-black text-sm font-medium">
                     Password <span className="text-red-400">*</span>
                   </label>
                   <div className="relative">
@@ -353,7 +356,8 @@ const Register = () => {
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="••••••••"
-                      className="pl-10 pr-10 w-full bg-[#1a1f2c] rounded px-3 py-2 focus:outline-none focus:ring-1 border-accent focus:border-accent"
+                      className="pl-10 pr-10 w-full bg-secondary-foreground rounded px-3 py-2 focus:outline-none focus:ring-1 
+                        text-black focus:ring-primary-500"
                       aria-invalid={errors.password && touched.password ? "true" : "false"}
                       aria-describedby={errors.password && touched.password ? "password-error" : undefined}
                     />
@@ -381,18 +385,18 @@ const Register = () => {
 
                 {/* Role selection: Owner / Renter (user may select one or both) */}
                 <div className="mt-4">
-                  <label className="block text-sm font-medium mb-2">I want to sign up as</label>
+                  <label className="block  text-black text-sm font-medium mb-2">I want to sign up as</label>
                   <div className="flex gap-3 items-center">
-                    <label className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer border ${formData.roles.includes('owner') ? 'bg-[#13202b] border-[#2b6b6b]' : 'bg-transparent border-gray-700'}`}>
+                    <label className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer border ${formData.roles.includes('owner') ? 'bg-[#d4af37] border-[#2b6b6b]' : 'bg-transparent border-gray-700'}`}>
                       <input type="checkbox" name="roles" value="owner" checked={formData.roles.includes('owner')} onChange={() => toggleRole('owner')} className="sr-only" />
                       <span className="w-4 h-4 rounded-sm border border-gray-400 flex items-center justify-center text-xs">O</span>
-                      <span className="text-sm">Owner</span>
+                      <span className="text-sm text-black">Owner</span>
                     </label>
 
-                    <label className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer border ${formData.roles.includes('renter') ? 'bg-[#13202b] border-[#2b6b6b]' : 'bg-transparent border-gray-700'}`}>
+                    <label className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer border ${formData.roles.includes('renter') ? 'bg-[#d4af37] border-[#2b6b6b]' : 'bg-transparent border-gray-700'}`}>
                       <input type="checkbox" name="roles" value="renter" checked={formData.roles.includes('renter')} onChange={() => toggleRole('renter')} className="sr-only" />
                       <span className="w-4 h-4 rounded-sm border border-gray-400 flex items-center justify-center text-xs">R</span>
-                      <span className="text-sm">Renter</span>
+                      <span className="text-sm text-black">Renter</span>
                     </label>
                   </div>
                   {errors.roles && touched.roles && (
@@ -402,7 +406,7 @@ const Register = () => {
 
                 <Button
                   type="submit"
-                  className="w-full bg-accent hover-bg-accent-dark text-black rounded-none py-6 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full bg-[#d4af37] hover-bg-accent-dark text-white rounded-none py-6 disabled:opacity-50 disabled:cursor-not-allowed"
                   disabled={isLoading}
                 >
                   {isLoading ? "Creating Account..." : "Create Account"}
@@ -412,7 +416,7 @@ const Register = () => {
               <div className="mt-6 text-center text-sm">
                 <p className="text-gray-400">
                   Already have an account?{" "}
-                  <Link to="/login" className="text-accent hover:underline">
+                  <Link to="/login" className="text-[#d4af37] hover:underline">
                     Sign in
                   </Link>
                 </p>

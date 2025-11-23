@@ -3,7 +3,7 @@ const Button = ({ children, className = "", variant = "default", size = "default
     "inline-flex items-center justify-center font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
 
   const variants = {
-    default: "bg-[#d4af37] text-black hover:bg-[#b8973a]",
+    default: "bg-[#d4af37] text-white hover:bg-[#b8973a]",
     outline: "border border-gray-600 bg-transparent hover:bg-gray-800",
     ghost: "bg-transparent hover:bg-gray-800",
   }

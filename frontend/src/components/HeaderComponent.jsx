@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { Menu, X } from "lucide-react"
+import { Menu, X, LogOut, LayoutDashboard, User } from "lucide-react"
 import Button from "../components/ui/Button"
 import toast from "react-hot-toast"
 
@@ -37,11 +37,11 @@ export function Header() {
 
   // robust admin check: accept role string (case-insensitive), boolean flag, or roles array
   const isAdmin = Boolean(
-    user && (
-      (typeof user.role === 'string' && user.role.toLowerCase() === 'admin') ||
-      user.isAdmin === true ||
-      (Array.isArray(user.role) && user.role.map(r => (typeof r === 'string' ? r.toLowerCase() : r)).includes('admin'))
-    )
+    user &&
+      ((typeof user.role === "string" && user.role.toLowerCase() === "admin") ||
+        user.isAdmin === true ||
+        (Array.isArray(user.role) &&
+          user.role.map((r) => (typeof r === "string" ? r.toLowerCase() : r)).includes("admin"))),
   )
 
   useEffect(() => {
@@ -88,15 +88,17 @@ export function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-50 bg-white border-b border-border shadow-sm">
+    <header className="sticky top-0 z-50 bg-white border-b-2 border-[#d4af37] shadow-sm">
       <div className="max-w-7xl mx-auto px-6 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+          <Link to="/" className="flex items-center gap-2 group">
+            <div className="w-8 h-8 bg-[#d4af37] rounded-lg flex items-center justify-center group-hover:shadow-lg group-hover:shadow-[#d4af37]/50 transition-all duration-300">
               <span className="text-white font-bold text-lg">R</span>
             </div>
-            <span className="hidden sm:inline font-bold text-lg text-secondary">ANYRENT</span>
+            <span className="hidden sm:inline font-bold text-lg text-[#d4af37] group-hover:text-[#d4af37] transition-colors">
+              ANYRENT
+            </span>
           </Link>
 
           {/* Desktop Navigation */}
@@ -105,7 +107,7 @@ export function Header() {
               <Link
                 key={link.label}
                 to={link.href}
-                className="text-foreground hover:text-primary transition-colors text-sm font-medium"
+                className="text-foreground hover:text-[#d4af37] transition-colors text-sm font-medium relative after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-0.5 after:bg-[#d4af37] after:transition-all after:duration-300 hover:after:w-full"
               >
                 {link.label}
               </Link>
@@ -119,28 +121,49 @@ export function Header() {
               <div className="relative" ref={dropdownRef}>
                 <button
                   onClick={() => setDropdownOpen((s) => !s)}
-                  className="hidden sm:inline-flex w-9 h-9 rounded-full bg-primary text-white items-center justify-center font-semibold"
+                  className="hidden sm:inline-flex w-9 h-9 rounded-full bg-[#d4af37] text-white items-center justify-center font-semibold hover:shadow-lg hover:shadow-[#d4af37]/50 transition-all duration-300 transform hover:scale-110"
                   aria-expanded={dropdownOpen}
                 >
                   {initials}
                 </button>
 
-                {/* Dropdown */}
                 {dropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-44 bg-white rounded shadow-lg text-black z-50">
-                    <ul className="py-1">
+                  <div className="absolute right-0 mt-3 w-48 bg-white rounded-xl shadow-xl border border-[#d4af37]/20 text-black z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+                    <ul className="py-2">
                       {isAdmin ? (
                         <li>
-                          <Link to="/admin" className="w-full text-left px-4 py-2 hover:bg-gray-100">
-                          Dashboard</Link>
+                          <Link
+                            to="/admin"
+                            className="flex items-center gap-3 px-4 py-3 hover:bg-[#fff2c6] transition-colors duration-200 border-b border-[#d4af37]/10 hover:border-[#d4af37]/30 group"
+                            onClick={() => setDropdownOpen(false)}
+                          >
+                            <LayoutDashboard
+                              size={18}
+                              className="text-[#d4af37] group-hover:scale-110 transition-transform"
+                            />
+                            <span className="font-medium text-gray-800">Dashboard</span>
+                          </Link>
                         </li>
                       ) : (
                         <li>
-                          <Link to="/profile" className="w-full text-left px-4 py-2 hover:bg-gray-100">Profile</Link>
+                          <Link
+                            to="/profile"
+                            className="flex items-center gap-3 px-4 py-3 hover:bg-[#fff2c6] transition-colors duration-200 border-b border-[#d4af37]/10 hover:border-[#d4af37]/30 group"
+                            onClick={() => setDropdownOpen(false)}
+                          >
+                            <User size={18} className="text-[#d4af37] group-hover:scale-110 transition-transform" />
+                            <span className="font-medium text-gray-800">Profile</span>
+                          </Link>
                         </li>
                       )}
                       <li>
-                        <button onClick={handleLogout} className="w-full text-left px-4 py-2 hover:bg-gray-100">Logout</button>
+                        <button
+                          onClick={handleLogout}
+                          className="w-full flex items-center gap-3 text-left px-4 py-3 hover:bg-red-50 transition-colors duration-200 group"
+                        >
+                          <LogOut size={18} className="text-red-500 group-hover:scale-110 transition-transform" />
+                          <span className="font-medium text-gray-800">Logout</span>
+                        </button>
                       </li>
                     </ul>
                   </div>
@@ -148,7 +171,9 @@ export function Header() {
               </div>
             ) : (
               <Link to="/login">
-                <Button className="hidden rounded-lg sm:inline-flex bg-primary hover:bg-secondary text-white">Sign In</Button>
+                <Button className="hidden rounded-lg sm:inline-flex bg-[#d4af37] hover:bg-[#c4941b] text-white transition-all duration-300 hover:shadow-lg hover:shadow-[#d4af37]/50 transform hover:scale-105">
+                  Sign In
+                </Button>
               </Link>
             )}
 
@@ -165,32 +190,38 @@ export function Header() {
 
         {/* Mobile Navigation */}
         {isOpen && (
-          <nav className="md:hidden pb-4 space-y-2">
+          <nav className="md:hidden pb-4 space-y-2 animate-in fade-in slide-in-from-top-2 duration-200">
             {navLinks.map((link) => (
               <Link
                 key={link.label}
                 to={link.href}
-                className="block px-4 py-2 text-foreground hover:bg-primary hover:text-white rounded-lg transition-colors"
+                className="block px-4 py-2 text-foreground hover:bg-[#d4af37] hover:text-white rounded-lg transition-all duration-200 transform hover:translate-x-1"
               >
                 {link.label}
               </Link>
             ))}
             {user ? (
-              <div className="px-4">
+              <div className="px-4 space-y-2">
                 {isAdmin && (
-                  <div className="mb-2">
+                  <div>
                     <Link to="/admin" className="block">
-                      <Button className="w-full font-bold bg-primary hover:bg-secondary text-white ">Dashboard</Button>
+                      <Button className="w-full font-bold bg-[#d4af37] hover:bg-[#c4941b] text-white transition-all duration-200 transform hover:scale-105">
+                        Dashboard
+                      </Button>
                     </Link>
                   </div>
                 )}
                 <button onClick={handleLogout} className="w-full text-left">
-                  <Button className="w-full font-bold bg-primary hover:bg-secondary text-white ">Logout</Button>
+                  <Button className="w-full font-bold bg-red-500 hover:bg-red-600 text-white transition-all duration-200 transform hover:scale-105">
+                    Logout
+                  </Button>
                 </button>
               </div>
             ) : (
               <Link to="/login" className="block px-4">
-                <Button className="w-full font-bold bg-primary hover:bg-secondary text-white ">Sign In</Button>
+                <Button className="w-full font-bold bg-[#d4af37] hover:bg-[#c4941b] text-white transition-all duration-200 transform hover:scale-105">
+                  Sign In
+                </Button>
               </Link>
             )}
           </nav>

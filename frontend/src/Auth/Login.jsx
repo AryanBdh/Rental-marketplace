@@ -161,8 +161,8 @@ const Login = () => {
         <div className="container mx-auto px-4 py-16 flex-1 flex items-center justify-center">
           <div className="w-full max-w-md">
             <div className="text-center mb-8">
-              <h1 className="text-3xl font-bold mt-6 mb-2">Welcome Back</h1>
-              <p>
+              <h1 className="text-3xl font-bold mt-6 mb-2 text-[#d4af37]">Welcome Back</h1>
+              <p className="text-[#d4af37]">
                 Sign in to your account to continue
               </p>
             </div>

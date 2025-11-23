@@ -33,9 +33,7 @@ const userSchema = new mongoose.Schema({
         type: String,
     },
     address:{
-        type: String,
         street: String,
-        city: String,
         district: String,
         country: String,
     },

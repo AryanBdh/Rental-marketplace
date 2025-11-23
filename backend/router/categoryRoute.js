@@ -9,6 +9,8 @@ const auth = new RouteMiddleware()
 router.get('/', CategoryController.list)
 // Create (admin only)
 router.post('/', auth.check, CategoryController.create)
+// Update (admin only)
+router.put('/:id', auth.check, CategoryController.update)
 // Delete (admin only)
 router.delete('/:id', auth.check, CategoryController.delete)
 

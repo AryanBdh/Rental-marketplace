@@ -1,239 +1,275 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Link } from "react-router-dom"
-import { User, MapPin, Package, Edit, Save, X, Eye, Home, CreditCard, Truck, AlertTriangle } from "lucide-react" // Added CalendarDays
+import { Link, useLocation } from "react-router-dom"
+import { User, Package, Home, CalendarDays, Wallet, Settings, ChevronRight } from "lucide-react"
 import Button from "../components/ui/Button"
-import Input from "../components/ui/Input"
+import Overview from "../components/profile/Overview"
+import Listings from "../components/profile/Listings"
+import BookingsPanel from "../components/profile/Bookings"
+import EarningsPanel from "../components/profile/Earnings"
+import SettingsPanel from "../components/profile/Settings"
 import toast from "react-hot-toast"
 
-const UserProfile = () => {
-  const [activeTab, setActiveTab] = useState("overview")
+const UserProfile = ({ defaultTab }) => {
+  const [activeTab, setActiveTab] = useState(defaultTab || "overview")
   const [isEditing, setIsEditing] = useState(false)
   const [loading, setLoading] = useState(true)
- 
-  const [profileData, setProfileData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    addresses: [],
-  })
+  const [hoveredTab, setHoveredTab] = useState(null)
 
+  const [profileData, setProfileData] = useState({ name: "", email: "", phone: "", address: {} })
   const [showAddressForm, setShowAddressForm] = useState(false)
-  const [editingAddress, setEditingAddress] = useState(null)
+  const [editingAddress, setEditingAddress] = useState({})
+
   const [ownerItems, setOwnerItems] = useState([])
   const [itemsLoading, setItemsLoading] = useState(false)
 
-  const user = JSON.parse(localStorage.getItem("user")) || {}
-  // Normalize roles for feature toggles (supports user.roles array or single user.role string)
-  const roles = Array.isArray(user?.roles)
-    ? user.roles.map((r) => String(r).toLowerCase())
-    : user?.role
-    ? [String(user.role).toLowerCase()]
+  const [bookings, setBookings] = useState([])
+  const [bookingsLoading, setBookingsLoading] = useState(false)
+  const [earnings, setEarnings] = useState({ total: 0, pending: 0, transactions: [] })
+  const [earningsLoading, setEarningsLoading] = useState(false)
+
+  const [currentUser, setCurrentUser] = useState(
+    typeof window !== "undefined" ? JSON.parse(localStorage.getItem("user")) || null : null,
+  )
+
+  // Normalize role information from several possible shapes that may come from backend
+  // Accept either `roles` or `role` as an array, or `role` as a string.
+  const rolesFromArray = Array.isArray(currentUser?.roles)
+    ? currentUser.roles.map((r) => String(r).toLowerCase())
+    : Array.isArray(currentUser?.role)
+    ? currentUser.role.map((r) => String(r).toLowerCase())
     : []
 
-  const isOwner = roles.includes("owner")
-  const isRenter = roles.includes("renter")
+  const rolesFromString = typeof currentUser?.role === 'string' ? [String(currentUser.role).toLowerCase()] : []
 
-  // Load user data on mount
+  const rolesCombined = Array.from(new Set([...rolesFromArray, ...rolesFromString].flat().filter(Boolean)))
+
+  // Also accept boolean flags that some backends may set (legacy or explicit flags)
+  const flagIsOwner = currentUser?.isOwner === true || currentUser?.owner === true
+  const flagIsRenter = currentUser?.isRenter === true || currentUser?.renter === true
+
+  const isOwner =
+    rolesCombined.includes("owner") ||
+    rolesCombined.includes("landlord") ||
+    rolesCombined.includes("provider") ||
+    flagIsOwner
+
+  const isRenter =
+    rolesCombined.includes("renter") ||
+    rolesCombined.includes("tenant") ||
+    rolesCombined.includes("customer") ||
+    flagIsRenter
+
+  console.log("[v0] Detailed role analysis:", {
+    "currentUser?.roles (array)": currentUser?.roles,
+    "currentUser?.role (string)": currentUser?.role,
+    "rolesFromArray values": rolesFromArray,
+    "rolesFromString values": rolesFromString,
+    "rolesCombined values": rolesCombined,
+    flagIsOwner: flagIsOwner,
+    flagIsRenter: flagIsRenter,
+    "isOwner result": isOwner,
+    "isRenter result": isRenter,
+  })
+
+  console.log("[v0] User roles detected:", {
+    rolesArray: currentUser?.roles,
+    roleString: currentUser?.role,
+    rolesFromArray,
+    rolesFromString,
+    rolesCombined,
+    flagIsOwner,
+    flagIsRenter,
+    isOwner,
+    isRenter,
+    currentUser,
+  })
+
+  const location = useLocation()
+
   useEffect(() => {
     async function fetchUserProfile() {
       try {
         const token = localStorage.getItem("token")
-
         if (!token) {
           setLoading(false)
           return
         }
-
-        const res = await fetch("/api/user/profile", {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-
+        const res = await fetch("/api/user/profile", { headers: { Authorization: `Bearer ${token}` } })
         if (!res.ok) throw new Error("Failed to fetch profile")
-
         const userData = await res.json()
-
-        // Update both local state and localStorage
         setProfileData({
           name: userData.name || "",
           email: userData.email || "",
           phone: userData.phone || "",
-          addresses: userData.address || [],
+          address: userData.address || {},
         })
-
         localStorage.setItem("user", JSON.stringify(userData))
+        // keep a reactive copy of the full user object so role changes reflect in the UI
+        setCurrentUser(userData)
         setLoading(false)
-      } catch (error) {
-        console.error("Profile fetch error:", error)
+      } catch (err) {
+        console.error("Profile fetch error:", err)
         toast.error("Failed to load profile")
         setLoading(false)
       }
     }
-
     fetchUserProfile()
   }, [])
 
- 
-
-  // Add this useEffect after the existing useEffects, around line 80
   useEffect(() => {
-    // load owner items when profile loads if user is owner
     async function fetchOwnerItems() {
       try {
-        const stored = JSON.parse(localStorage.getItem('user')) || {}
-        const token = localStorage.getItem('token')
+        const stored = currentUser || JSON.parse(localStorage.getItem("user")) || {}
+        const token = localStorage.getItem("token")
         const uid = stored._id || stored.id || null
         if (!uid) return
         setItemsLoading(true)
-
-        // try a few common endpoints
-        let res = await fetch(`/api/items/user/${uid}`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        })
-
-        if (!res.ok) {
-          res = await fetch(`/api/items?owner=${uid}`, {
-            headers: token ? { Authorization: `Bearer ${token}` } : {},
-          })
-        }
-
+        let res = await fetch(`/api/items/user/${uid}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+        if (!res.ok)
+          res = await fetch(`/api/items?owner=${uid}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
         if (res.ok) {
           const data = await res.json()
-          if (Array.isArray(data)) setOwnerItems(data)
-          else setOwnerItems([])
-        } else {
-          setOwnerItems([])
-        }
+          setOwnerItems(Array.isArray(data) ? data : data.items || [])
+        } else setOwnerItems([])
       } catch (err) {
-        console.error('Owner items fetch error', err)
+        console.error("Owner items fetch error", err)
         setOwnerItems([])
       } finally {
         setItemsLoading(false)
       }
     }
-
-    if (showAddressForm) {
-      // Prevent background scrolling when modal is open
-      document.body.style.overflow = "hidden"
-    } else {
-      // Restore scrolling when modal is closed
-      document.body.style.overflow = "unset"
-    }
-
-    // Cleanup function to restore scrolling when component unmounts
-    return () => {
-      document.body.style.overflow = "unset"
-    }
-  }, [showAddressForm])
+    // fetch whenever owner status, activeTab or location.search (refresh) changes
+    const shouldFetch =
+      isOwner && (activeTab === "listing" || (location && location.search && location.search.includes("refresh=1")))
+    if (shouldFetch) fetchOwnerItems()
+  }, [isOwner, activeTab, location])
 
   useEffect(() => {
-    if (isOwner) fetchOwnerItems()
-    async function fetchOwnerItems() {
+    async function fetchBookings() {
       try {
-        const stored = JSON.parse(localStorage.getItem('user')) || {}
-        const token = localStorage.getItem('token')
+        const stored = currentUser || JSON.parse(localStorage.getItem("user")) || {}
+        const token = localStorage.getItem("token")
         const uid = stored._id || stored.id || null
         if (!uid) return
-        setItemsLoading(true)
-
-        // try a few common endpoints
-        let res = await fetch(`/api/items/user/${uid}`, {
+        setBookingsLoading(true)
+        let res = await fetch(`/api/bookings/user/${uid}`, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         })
-
-        if (!res.ok) {
-          res = await fetch(`/api/items?owner=${uid}`, {
-            headers: token ? { Authorization: `Bearer ${token}` } : {},
-          })
-        }
-
+        if (!res.ok)
+          res = await fetch(`/api/bookings?user=${uid}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
         if (res.ok) {
           const data = await res.json()
-          if (Array.isArray(data)) setOwnerItems(data)
-          else setOwnerItems([])
-        } else {
-          setOwnerItems([])
-        }
+          setBookings(Array.isArray(data) ? data : data.bookings || [])
+        } else setBookings([])
       } catch (err) {
-        console.error('Owner items fetch error', err)
-        setOwnerItems([])
+        console.error("Fetch bookings error", err)
+        setBookings([])
       } finally {
-        setItemsLoading(false)
+        setBookingsLoading(false)
       }
     }
-  }, [isOwner])
+    if (activeTab === "bookings") fetchBookings()
+  }, [activeTab])
 
+  useEffect(() => {
+    async function fetchEarnings() {
+      try {
+        const stored = currentUser || JSON.parse(localStorage.getItem("user")) || {}
+        const token = localStorage.getItem("token")
+        const uid = stored._id || stored.id || null
+        if (!uid) return
+        setEarningsLoading(true)
+        const res = await fetch(`/api/earnings/user/${uid}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        })
+        if (res.ok) {
+          const data = await res.json()
+          setEarnings({
+            total: data.total || 0,
+            pending: data.pending || 0,
+            transactions: Array.isArray(data.transactions) ? data.transactions : data.transactions || [],
+          })
+        } else setEarnings({ total: 0, pending: 0, transactions: [] })
+      } catch (err) {
+        console.error("Fetch earnings error", err)
+        setEarnings({ total: 0, pending: 0, transactions: [] })
+      } finally {
+        setEarningsLoading(false)
+      }
+    }
+    if (activeTab === "earnings") fetchEarnings()
+  }, [activeTab])
 
-
-  // Handle save click - send update request to backend
   const handleSaveProfile = async () => {
     try {
       const token = localStorage.getItem("token")
-      const user = JSON.parse(localStorage.getItem("user"))
-
-      if (!token) {
+      const u = currentUser || JSON.parse(localStorage.getItem("user"))
+      if (!token || !u) {
         toast.error("You must be logged in")
         return
       }
-
       const updatePayload = {
         name: profileData.name,
         email: profileData.email,
         phone: profileData.phone,
-        addresses: profileData.address,
+        address: profileData.address,
       }
-
-      const res = await fetch(`/api/user/update/${user._id}`, {
+      const res = await fetch(`/api/user/update/${u._id}`, {
         method: "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify(updatePayload),
       })
-
       const data = await res.json()
-
       if (!res.ok) throw new Error(data.message || "Update failed")
-
-      toast.success("Profile updated successfully")
       localStorage.setItem("user", JSON.stringify(data.user))
       setIsEditing(false)
-    } catch (error) {
-      toast.error(error.message || "Failed to update profile")
+      toast.success("Profile updated successfully")
+    } catch (err) {
+      console.error(err)
+      toast.error(err.message || "Failed to update profile")
     }
   }
 
-  const handleSaveAddress = () => {
-    if (!editingAddress) return
-
-    let newAddresses
-    if (editingAddress._id) {
-      // update existing address
-      newAddresses = profileData.addresses.map((addr) => (addr._id === editingAddress._id ? editingAddress : addr))
-    } else {
-      // add new address - generate temp id for React keys if needed
-      newAddresses = [...profileData.addresses, { ...editingAddress, _id: Date.now().toString() }]
+  const handleSaveAddress = async () => {
+    try {
+      if (!editingAddress) return
+      const token = localStorage.getItem("token")
+      const u = currentUser || JSON.parse(localStorage.getItem("user"))
+      if (!token || !u) {
+        toast.error("You must be logged in")
+        return
+      }
+      const payload = { address: editingAddress }
+      const res = await fetch(`/api/user/update/${u._id}`, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.message || "Failed to save address")
+      // update local state and localStorage
+      setProfileData({ ...profileData, address: data.user.address || editingAddress })
+      localStorage.setItem("user", JSON.stringify(data.user))
+      setShowAddressForm(false)
+      setEditingAddress({})
+      toast.success("Address saved")
+    } catch (err) {
+      console.error("Save address error", err)
+      toast.error(err.message || "Failed to save address")
     }
-
-    setProfileData({ ...profileData, addresses: newAddresses })
-    setShowAddressForm(false)
-    setEditingAddress(null)
   }
 
-  // Delete address
-  const handleDeleteAddress = (id) => {
-    const newAddresses = profileData.addresses.filter((addr) => addr._id !== id)
-    setProfileData({ ...profileData, addresses: newAddresses })
+  const handleDeleteAddress = () => {
+    // clear address
+    setProfileData({ ...profileData, address: {} })
   }
 
-  const handleCancelEdit = () => {
-    setIsEditing(false)
-  }
+  const handleCancelEdit = () => setIsEditing(false)
 
   const getStatusColor = (status) => {
-    switch (status?.toLowerCase()) {
+    switch ((status || "").toLowerCase()) {
       case "delivered":
         return "text-green-400"
       case "shipped":
@@ -250,7 +286,7 @@ const UserProfile = () => {
   }
 
   const getPaymentStatusColor = (status) => {
-    switch (status?.toLowerCase()) {
+    switch ((status || "").toLowerCase()) {
       case "paid":
         return "text-green-400"
       case "pending":
@@ -264,47 +300,71 @@ const UserProfile = () => {
 
   const formatDate = (dateString) => {
     if (!dateString) return "N/A"
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    })
+    return new Date(dateString).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })
   }
 
-  const formatPrice = (price) => {
-    return `Rs. ${price?.toLocaleString()}`
+  const formatPrice = (price) => `Rs. ${price?.toLocaleString()}`
+
+  // Build tabs so that:
+  // - `overview` and `settings` are always available
+  // - owner-only users see `listing` and `earnings`
+  // - renter-only users see `bookings`
+  // - users who are both owner and renter see all tabs
+  const tabs = []
+  tabs.push({ id: "overview", label: "Overview", icon: User })
+
+  if (isOwner && isRenter) {
+    // both roles: show all role-specific tabs
+    tabs.push({ id: "listing", label: "My Listing", icon: Package })
+    tabs.push({ id: "bookings", label: "Bookings", icon: CalendarDays })
+    tabs.push({ id: "earnings", label: "Earnings", icon: Wallet })
+  } else if (isOwner) {
+    // owner only
+    tabs.push({ id: "listing", label: "My Listing", icon: Package })
+    tabs.push({ id: "earnings", label: "Earnings", icon: Wallet })
+  } else if (isRenter) {
+    // renter only
+    tabs.push({ id: "bookings", label: "Bookings", icon: CalendarDays })
   }
 
- 
+  tabs.push({ id: "settings", label: "Settings", icon: Settings })
 
-  const tabs = [
-    { id: "overview", label: "Overview", icon: User },
-    { id: "listing", label: "My Listing", icon: Package },
-  ]
+  console.log(
+    "[v0] Tabs available:",
+    tabs.map((t) => t.id),
+  )
+
+  // Ensure activeTab is valid when roles or available tabs change
+  useEffect(() => {
+    const ids = tabs.map((t) => t.id)
+    if (!ids.includes(activeTab)) {
+      setActiveTab(ids[0] || "overview")
+    }
+  }, [tabs])
 
   if (loading) {
     return (
-      <div className="bg-primary text-white min-h-screen flex items-center justify-center">
+      <div className="bg-gradient-to-br from-[#FFF8DE] to-[#fff2c6] text-gray-900 min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent-30 mx-auto mb-4"></div>
-          <p>Loading profile...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-4 border-[#E8D5B7] border-t-[#d4af37] mx-auto mb-4"></div>
+          <p className="text-gray-700 font-medium">Loading profile...</p>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="bg-[#FFF8DE] text-white min-h-screen">
-      {/* Header */}
-      <div className="bg-[#FFF2C6] border-b border-border shadow-sm">
+    <div className="bg-gradient-to-br from-[#FFF8DE] to-white text-gray-900 min-h-screen">
+      <div className="bg-gradient-to-r from-[#d4af37] to-[#e8d5b7] border-b-4 border-[#d4af37] shadow-lg">
         <div className="max-w-7xl mx-auto px-4 py-8">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold mb-2">My Account</h1>
+              <h1 className="text-4xl font-bold text-gray-900 mb-1">My Account</h1>
+              <p className="text-gray-700 text-sm">Manage your profile and listings</p>
             </div>
             <div className="flex items-center gap-4">
               <Link to="/">
-                <Button className="text-white border-border shadow-sm  ">
+                <Button className="bg-[#d4af37] text-white shadow-md font-semibold transition-all duration-200">
                   <Home className="h-4 w-4 mr-2" />
                   Home
                 </Button>
@@ -316,36 +376,43 @@ const UserProfile = () => {
 
       <div className="max-w-7xl mx-auto px-4 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-          {/* Sidebar Navigation */}
           <div className="lg:col-span-1">
-            <div className="bg-[#FFF2C6] shadow-sm rounded-lg p-6">
-              <div className="flex items-center gap-4 mb-6 pb-6 border-b border-gray-800">
-                <div className="w-16 h-16 bg-[#1a1f2c] rounded-full flex items-center justify-center">
-                    <User className="h-8 w-8 text-accent" />
+            <div className="bg-white rounded-xl p-6 shadow-md border border-[#f5e6d3]">
+              <div className="flex items-center gap-4 mb-6 pb-6 border-b border-[#f5e6d3]">
+                <div className="w-16 h-16 bg-gradient-to-br from-[#d4af37] to-[#e8d5b7] rounded-full flex items-center justify-center border-2 border-white shadow-md">
+                  <User className="h-8 w-8 text-white" />
                 </div>
                 <div>
-                  <h3 className="font-semibold">{profileData.name}</h3>
+                  <h3 className="font-bold text-gray-900 text-lg">{profileData.name || "User"}</h3>
+                  <p className="text-xs text-gray-500">
+                    {isOwner && isRenter ? "Owner & Renter" : isOwner ? "Owner" : isRenter ? "Renter" : ""}
+                  </p>
                 </div>
               </div>
 
               <nav className="space-y-2">
                 {tabs.map((tab) => {
                   const Icon = tab.icon
+                  const isActive = activeTab === tab.id
                   return (
                     <button
                       key={tab.id}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-colors ${
-                          activeTab === tab.id ? "bg-[#d4af37] text-white" : "hover:bg-[#d4af37] text-black"
-                        }`}
+                      onMouseEnter={() => setHoveredTab(tab.id)}
+                      onMouseLeave={() => setHoveredTab(null)}
+                      className={`w-full flex items-center justify-between px-4 py-3 rounded-lg text-left transition-all duration-200 ${
+                        isActive
+                          ? "bg-[#d4af37] text-white shadow-md"
+                          : hoveredTab === tab.id
+                            ? "bg-[#f5e6d3] text-[#d4af37]"
+                            : "text-gray-700 hover:bg-[#fff2c6]"
+                      }`}
                     >
-                      <Icon className="h-5 w-5" />
-                      {tab.label}
-                      {tab.id === "orders" && orders.length > 0 && (
-                        <span className="ml-auto bg-gray-600 text-white text-xs px-2 py-1 rounded-full">
-                          {orders.length}
-                        </span>
-                      )}
+                      <div className="flex items-center gap-3">
+                        <Icon className="h-5 w-5" />
+                        <span className="font-medium">{tab.label}</span>
+                      </div>
+                      {isActive && <ChevronRight className="h-5 w-5" />}
                     </button>
                   )
                 })}
@@ -353,423 +420,55 @@ const UserProfile = () => {
             </div>
           </div>
 
-          {/* Main Content */}
           <div className="lg:col-span-3">
             {activeTab === "overview" && (
-              <div className="space-y-6">
-                {/* Profile Information */}
-                <div className="bg-[#FFF2C6] shadow-sm rounded-lg p-6">
-                  <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-xl font-semibold">Profile Information</h2>
-                    {!isEditing ? (
-                      <Button
-                        onClick={() => setIsEditing(true)}
-                        className="border-gray-600 bg-[#d4af37] text-white shadow-sm "
-                      >
-                        <Edit className="h-4 w-4 mr-2" />
-                        Edit
-                      </Button>
-                    ) : (
-                      <div className="flex gap-2">
-                        <Button onClick={handleSaveProfile} size="sm" className="btn-accent">
-                          <Save className="h-4 w-4 mr-2" />
-                          Save
-                        </Button>
-                        <Button
-                          onClick={handleCancelEdit}
-                          variant="outline"
-                          size="sm"
-                          className="border-gray-600 bg-transparent"
-                        >
-                          <X className="h-4 w-4 mr-2" />
-                          Cancel
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <label className="block text-sm font-medium mb-2">Name</label>
-                      <Input
-                        name="profile-name" // Unique name to avoid conflicts
-                        value={profileData.name}
-                        onChange={(e) =>
-                          setProfileData({
-                            ...profileData,
-                            name: e.target.value,
-                          })
-                        }
-                        disabled={!isEditing}
-                        autoComplete="off" // Disable autocomplete on background form
-                        className={!isEditing ? "bg-[#1a1f2c] border-gray-700" : ""}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-2">Email</label>
-                      <Input
-                        name="profile-email" // Unique name to avoid conflicts
-                        value={profileData.email}
-                        onChange={(e) =>
-                          setProfileData({
-                            ...profileData,
-                            email: e.target.value,
-                          })
-                        }
-                        disabled={!isEditing}
-                        autoComplete="off" // Disable autocomplete on background form
-                        className={!isEditing ? "bg-[#1a1f2c] border-gray-700" : ""}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-2">Phone</label>
-                      <Input
-                        name="profile-phone" // Unique name to avoid conflicts
-                        value={profileData.phone}
-                        maxLength={10}
-                        onChange={(e) => {
-                          if (/^\d*$/.test(e.target.value)) {
-                            setProfileData({
-                              ...profileData,
-                              phone: e.target.value,
-                            })
-                          }
-                        }}
-                        disabled={!isEditing}
-                        autoComplete="off" // Disable autocomplete on background form
-                        className={!isEditing ? "bg-[#1a1f2c] border-gray-700" : ""}
-                      />
-                    </div>
-
-                    {/* Address part */}
-                    <div className="md:col-span-2">
-                      <label className="block text-sm font-medium mb-2">Address</label>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {/* {profileData.address.map((address) => (
-                          <div key={address._id} className="bg-[#1a1f2c] rounded-lg p-4">
-                            <div className="flex items-center justify-between mb-2">
-                              
-                            </div>
-                            <div className="text-sm space-y-1 mb-4">
-                              <div className="font-medium">{address.name}</div>
-                              <div>{address.street}</div>
-                              <div>
-                                {address.city}, {address.district} 
-                              </div>
-                              <div>{address.country}</div>
-                            </div>
-                            {isEditing && (
-                              <div className="flex gap-2">
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  className="border-gray-600 bg-transparent"
-                                  onClick={() => {
-                                    setEditingAddress(address)
-                                    setShowAddressForm(true)
-                                  }}
-                                >
-                                  <Edit className="h-4 w-4" />
-                                  Edit
-                                </Button>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  className="border-gray-600 bg-transparent"
-                                  onClick={() => handleDeleteAddress(address._id)}
-                                >
-                                  Delete
-                                </Button>
-                              </div>
-                            )}
-                          </div>
-                        ))} */}
-                      </div>
-
-                    </div>
-                  </div>
-                </div>
-
-                {/* Quick Stats */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  
-                  
-                  
-                </div>
-
-                {/* Role-specific Tools */}
-                <div className="bg-[#FFF2C6] shadow-sm rounded-lg p-6">
-                  <h2 className="text-xl font-semibold mb-4">Your Tools</h2>
-                  <div className="flex flex-col md:flex-row gap-4">
-                    {isOwner && (
-                      <div className="flex-1 bg-[#fff8de] shadow-sm rounded-lg p-4">
-                        <h3 className="font-semibold mb-2">Owner Tools</h3>
-                        <p className="text-sm text-gray-400 mb-4">Manage your listings and bookings received.</p>
-                        <div className="flex flex-wrap gap-2">
-                          <Link to="/owner/listings">
-                            <Button className="btn-accent">My Listings</Button>
-                          </Link>
-                          <Link to="/owner/bookings">
-                            <Button variant="outline" className="border-gray-600 bg-transparent">
-                              Bookings Received
-                            </Button>
-                          </Link>
-                          <Link to="/owner/new">
-                            <Button variant="outline" className="border-gray-600 bg-transparent">
-                              Add New Listing
-                            </Button>
-                          </Link>
-                        </div>
-                      </div>
-                    )}
-
-                    {isRenter && (
-                      <div className="flex-1 bg-[#1a1f2c] rounded-lg p-4">
-                        <h3 className="font-semibold mb-2">Renter Tools</h3>
-                        <p className="text-sm text-gray-400 mb-4">Quick access to your bookings and saved items.</p>
-                        <div className="flex flex-wrap gap-2">
-                          <Link to="/bookings">
-                            <Button className="btn-accent">My Bookings</Button>
-                          </Link>
-                          <Link to="/saved">
-                            <Button variant="outline" className="border-gray-600 bg-transparent">
-                              Saved Items
-                            </Button>
-                          </Link>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                
-              </div>
+              <Overview
+                profileData={profileData}
+                setProfileData={setProfileData}
+                isEditing={isEditing}
+                setIsEditing={setIsEditing}
+                handleSaveProfile={handleSaveProfile}
+                handleCancelEdit={handleCancelEdit}
+                showAddressForm={showAddressForm}
+                setShowAddressForm={setShowAddressForm}
+                editingAddress={editingAddress}
+                setEditingAddress={setEditingAddress}
+                handleSaveAddress={handleSaveAddress}
+                handleDeleteAddress={handleDeleteAddress}
+                isOwner={isOwner}
+                isRenter={isRenter}
+                ownerItems={ownerItems}
+                itemsLoading={itemsLoading}
+                formatDate={formatDate}
+                getStatusColor={getStatusColor}
+                getPaymentStatusColor={getPaymentStatusColor}
+                formatPrice={formatPrice}
+              />
             )}
 
-            
-
-            {/* Address Form Modal */}
-            {showAddressForm && (
-              <div
-                className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50"
-                onClick={(e) => {
-                  // Close modal when clicking on backdrop
-                  if (e.target === e.currentTarget) {
-                    setShowAddressForm(false)
-                    setEditingAddress(null)
-                  }
-                }}
-              >
-                <div
-                  className="bg-[#FFF2C6] rounded-lg p-6 w-96 max-h-[90vh] overflow-y-auto border border-gray-700"
-                  onClick={(e) => e.stopPropagation()} // Prevent modal from closing when clicking inside
-                >
-                  <h3 className="text-lg font-semibold mb-4">
-                    {editingAddress._id ? "Edit Address" : "Add New Address"}
-                  </h3>
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault()
-                      handleSaveAddress()
-                    }}
-                    className="space-y-4"
-                    autoComplete="on" // Enable autocomplete for this form only
-                  >
-                    <div>
-                      <label className="block text-sm font-medium mb-1">Type</label>
-                      <Input
-                        name="address-type" // Unique name for autocomplete
-                        value={editingAddress.type}
-                        onChange={(e) =>
-                          setEditingAddress({
-                            ...editingAddress,
-                            type: e.target.value,
-                          })
-                        }
-                        placeholder="Home, Office, etc."
-                        autoComplete="off" // Disable autocomplete for this field
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-1">Name</label>
-                      <Input
-                        name="address-name" // Unique name for autocomplete
-                        value={user.name}
-                        onChange={(e) =>
-                          setEditingAddress({
-                            ...editingAddress,
-                            name: e.target.value,
-                          })
-                        }
-                        placeholder="Full name"
-                        autoComplete="name" // Enable name autocomplete
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-1">Street</label>
-                      <Input
-                        name="address-street" // Unique name for autocomplete
-                        value={editingAddress.street}
-                        onChange={(e) =>
-                          setEditingAddress({
-                            ...editingAddress,
-                            street: e.target.value,
-                          })
-                        }
-                        placeholder="Street address"
-                        autoComplete="street-address" // Enable street address autocomplete
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-1">City</label>
-                      <Input
-                        name="address-city" // Unique name for autocomplete
-                        value={editingAddress.city}
-                        onChange={(e) =>
-                          setEditingAddress({
-                            ...editingAddress,
-                            city: e.target.value,
-                          })
-                        }
-                        placeholder="City"
-                        autoComplete="address-level2" // Enable city autocomplete
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-1">District</label>
-                      <Input
-                        name="address-district" // Unique name for autocomplete
-                        value={editingAddress.district}
-                        onChange={(e) =>
-                          setEditingAddress({
-                            ...editingAddress,
-                            district: e.target.value,
-                          })
-                        }
-                        placeholder="District"
-                        autoComplete="address-level1" // Enable state/district autocomplete
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-1">Zip Code</label>
-                      <Input
-                        name="address-zipcode" // Unique name for autocomplete
-                        value={editingAddress.zipCode}
-                        onChange={(e) =>
-                          setEditingAddress({
-                            ...editingAddress,
-                            zipCode: e.target.value,
-                          })
-                        }
-                        placeholder="Zip code"
-                        autoComplete="postal-code" // Enable postal code autocomplete
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-1">Country</label>
-                      <Input
-                        name="address-country" // Unique name for autocomplete
-                        value={editingAddress.country}
-                        onChange={(e) =>
-                          setEditingAddress({
-                            ...editingAddress,
-                            country: e.target.value,
-                          })
-                        }
-                        placeholder="Country"
-                        autoComplete="country-name" // Enable country autocomplete
-                        required
-                      />
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        id="isDefault"
-                        name="address-default" // Unique name
-                        checked={editingAddress.isDefault}
-                        onChange={(e) =>
-                          setEditingAddress({
-                            ...editingAddress,
-                            isDefault: e.target.checked,
-                          })
-                        }
-                        className="rounded"
-                      />
-                      <label htmlFor="isDefault" className="text-sm">
-                        Set as default address
-                      </label>
-                    </div>
-
-                    <div className="flex justify-end gap-2 pt-4">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => {
-                          setShowAddressForm(false)
-                          setEditingAddress(null)
-                        }}
-                        className="border-gray-600 bg-transparent"
-                      >
-                        Cancel
-                      </Button>
-                      <Button type="submit" className="btn-accent">
-                        Save Address
-                      </Button>
-                    </div>
-                  </form>
-                </div>
-              </div>
+            {activeTab === "listing" && <Listings ownerItems={ownerItems} itemsLoading={itemsLoading} />}
+            {activeTab === "bookings" && (
+              <BookingsPanel
+                bookings={bookings}
+                bookingsLoading={bookingsLoading}
+                formatDate={formatDate}
+                getStatusColor={getStatusColor}
+              />
             )}
-
-            {activeTab === "listing" && (
-              <div className="space-y-6">
-                <div className="bg-[#FFF2C6] rounded-lg p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-xl font-semibold">My Listings</h2>
-                    <Link to="/add-item">
-                      <Button className="btn-accent">Add Item</Button>
-                    </Link>
-                  </div>
-
-                  {itemsLoading ? (
-                    <div className="text-sm text-gray-400">Loading your items...</div>
-                  ) : ownerItems.length === 0 ? (
-                    <div className="text-center py-8 text-gray-400">
-                      <p className="mb-4">You haven't added any items yet.</p>
-                      <Link to="/add-item">
-                        <Button className="btn-accent">Add your first item</Button>
-                      </Link>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {ownerItems.map((it) => (
-                        <div key={it._id || it.id} className="bg-[#1a1f2c] rounded-lg p-4">
-                          <div className="h-36 bg-gray-800 mb-3 flex items-center justify-center overflow-hidden">
-                            {it.images && it.images.length ? (
-                              <img src={it.images[0]} alt={it.name} className="object-cover w-full h-full" />
-                            ) : (
-                              <div className="text-gray-400">No image</div>
-                            )}
-                          </div>
-                          <h3 className="font-semibold">{it.name}</h3>
-                          <p className="text-sm text-gray-400">Rs. {it.price}</p>
-                          <div className="mt-3 flex items-center gap-2">
-                            <Link to={`/item/${it._id || it.id}`}>
-                              <Button variant="outline" className="border-gray-600">View</Button>
-                            </Link>
-                            <Button variant="outline" className="border-gray-600">Edit</Button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
+            {activeTab === "earnings" && (
+              <EarningsPanel
+                earnings={earnings}
+                earningsLoading={earningsLoading}
+                formatPrice={formatPrice}
+                formatDate={formatDate}
+              />
+            )}
+            {activeTab === "settings" && (
+              <SettingsPanel
+                profileData={profileData}
+                setProfileData={setProfileData}
+                handleSaveProfile={handleSaveProfile}
+              />
             )}
           </div>
         </div>
